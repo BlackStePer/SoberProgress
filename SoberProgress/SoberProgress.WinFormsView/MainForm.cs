@@ -1,5 +1,5 @@
 using PresenterSpace;
-using PresenterSpace.DTO;
+using SoberProgress.DTO;
 
 namespace SoberProgress.WinFormsView
 {

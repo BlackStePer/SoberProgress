@@ -1,6 +1,6 @@
 ﻿using System.Globalization;
 using PresenterSpace;
-using PresenterSpace.DTO;
+using SoberProgress.DTO;
 
 namespace SoberProgress.ConsoleView
 {

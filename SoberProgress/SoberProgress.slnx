@@ -7,4 +7,6 @@
   <Project Path="SoberProgress.DataAccess/SoberProgress.DataAccess.csproj" />
   <Project Path="SoberProgress.Domain/SoberProgress.Domain.csproj" />
   <Project Path="SoberProgress.WinFormsView/SoberProgress.WinFormsView.csproj" />
+  <Project Path="ViewModel/ViewModel.csproj" Id="75cc5a9f-262c-4d61-a233-e8bc4b9f229d" />
+  <Project Path="WPF/WPF.csproj" Id="11f6a393-0c71-469a-9883-f4929e32ab25" />
 </Solution>

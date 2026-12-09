@@ -1,5 +1,6 @@
-﻿using PresenterSpace.DTO;
+﻿
 using SoberProgress.Domain.Services;
+using SoberProgress.DTO;
 
 namespace SoberProgress.Domain
 {

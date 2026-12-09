@@ -1,13 +1,50 @@
-﻿namespace PresenterSpace.DTO
+﻿using DTO;
+
+namespace SoberProgress.DTO
 {
-    /// <summary>
-    /// Cтатистика системы
-    /// </summary>
-    public class SystemStatisticsDTO
+    public class SystemStatisticsDTO : BaseDTO
     {
-        public int TotalUsers { get; set; }
-        public double AvgDaysSober { get; set; }
-        public int CodedCount { get; set; }
-        public double CodedPercentage { get; set; }
+        private int _totalUsers;
+        private int _codedUsersCount;
+        private double _averageSoberDays;
+        private double _totalRelapses;
+        private string _topChampionName = string.Empty;
+        private int _topChampionDays;
+
+        public int TotalUsers
+        {
+            get => _totalUsers;
+            set => SetProperty(ref _totalUsers, value);
+        }
+
+        public int CodedCount
+        {
+            get => _codedUsersCount;
+            set => SetProperty(ref _codedUsersCount, value);
+        }
+
+        public double AvgDaysSober
+        {
+            get => _averageSoberDays;
+            set => SetProperty(ref _averageSoberDays, value);
+        }
+
+        public double CodedPercentage
+        {
+            get => _totalRelapses;
+            set => SetProperty(ref _totalRelapses, value);
+        }
+
+        public string TopChampionName
+        {
+            get => _topChampionName;
+            set => SetProperty(ref _topChampionName, value);
+        }
+
+        public int TopChampionDays
+        {
+            get => _topChampionDays;
+            set => SetProperty(ref _topChampionDays, value);
+        }
     }
 }
