@@ -4,14 +4,19 @@ using SoberProgress.Domain;
 namespace PresenterSpace
 {
     /// <summary>
-    /// Класс презентера
+    /// Класс презентера, связывающий представление и фасад бизнес-логики через DTO-модели.
     /// </summary>
     public class Presenter
     {
-        private readonly SoberService _service;
+        private readonly ISoberService _service;
         private readonly IView _view;
 
-        public Presenter(SoberService service, IView view)
+        /// <summary>
+        /// Инициализирует новый экземпляр презентера и подписывается на события представления и модели.
+        /// </summary>
+        /// <param name="service">Фасад бизнес-логики.</param>
+        /// <param name="view">Интерфейс представления.</param>
+        public Presenter(ISoberService service, IView view)
         {
             _service = service;
             _view = view;
@@ -20,10 +25,13 @@ namespace PresenterSpace
             _view.CodeUserRequested += OnCodeUser;
             _view.RelapseUserRequested += OnRelapseUser;
             _view.DeleteUserRequested += OnDeleteUser;
+
+            _service.ActionSucceeded += OnServiceSuccess;
+            _service.ErrorOccurred += OnServiceError;
         }
 
         /// <summary>
-        /// Запуск
+        /// Загружает начальные данные и запускает цикл работы представления.
         /// </summary>
         public void Launch()
         {
@@ -31,105 +39,81 @@ namespace PresenterSpace
             _view.Run();
         }
 
+        /// <summary>
+        /// Запрашивает готовые DTO у сервиса и передает их в представление.
+        /// </summary>
         private void UpdateDataOnUi()
         {
-            var domainLeaderboard = _service.GetLeaderboard();
-
-            var leaderboardDto = domainLeaderboard.Select(user => new AlcoUserDTO
-            {
-                Id = user.Id,
-                FullName = $"{user.Surname} {user.Name} {user.Patronymic}",
-                DaysSober = _service.GetDaysSoberCount(user),
-                Method = user.IsCoded ? "Закодирован" : "Самостоятельно",
-                SoberRank = _service.GetSoberStatus(user),
-                IsCoded = user.IsCoded
-            }).ToList();
-
-            var rawStats = _service.GetSystemStatistics();
-            var statsDto = new SystemStatisticsDTO
-            {
-                AvgDaysSober = rawStats.avgDays,
-                TotalUsers = rawStats.totalUsers,
-                CodedCount = rawStats.codedCount,
-                CodedPercentage = rawStats.codedPercentage
-            };
+            var leaderboardDto = _service.GetLeaderboard();
+            var statsDto = _service.GetSystemStatistics();
 
             _view.DisplayLeaderboard(leaderboardDto);
             _view.DisplayStatistics(statsDto);
         }
 
-        private void OnAddUser()
+        /// <summary>
+        /// Обрабатывает успешное выполнение операции в модели.
+        /// </summary>
+        /// <param name="message">Текст уведомления.</param>
+        private void OnServiceSuccess(string message)
         {
-            if (string.IsNullOrWhiteSpace(_view.InputName) || string.IsNullOrWhiteSpace(_view.InputSurname))
-            {
-                _view.ShowMessage("Имя и Фамилия обязательны для заполнения!", isError: true);
-                return;
-            }
-
-            _service.AddUser(_view.InputName.Trim(), _view.InputSurname.Trim(), _view.InputPatronymic.Trim(), _view.InputLastDrinkDate);
             _view.ClearInputFields();
             UpdateDataOnUi();
-            _view.ShowMessage("Пользователь успешно добавлен в систему!");
+            _view.ShowMessage(message, isError: false);
         }
 
+        /// <summary>
+        /// Обрабатывает ошибку валидации или бизнес-правил из модели.
+        /// </summary>
+        /// <param name="message">Текст ошибки.</param>
+        private void OnServiceError(string message)
+        {
+            _view.ShowMessage(message, isError: true);
+        }
+
+               /// <summary>
+        /// Передает DTO с данными нового пользователя из представления в сервис.
+        /// </summary>
+        private void OnAddUser()
+        {
+            _service.AddUser(_view.NewUserInput);
+        }
+
+        /// <summary>
+        /// Передает идентификатор выбранного пользователя в сервис для кодирования.
+        /// </summary>
         private void OnCodeUser()
         {
-            int? id = _view.SelectedUserId;
-            if (id == null) return;
-
-            var user = _service.ReadUser(id.Value);
-            if (user != null)
+            if (_view.SelectedUserId is int id)
             {
-                if (_service.Code(user))
-                {
-                    UpdateDataOnUi();
-                    _view.ShowMessage($"{user.Name} успешно закодирован!");
-                }
-                else
-                {
-                    _view.ShowMessage("Пользователь уже находится под кодировкой!", isError: true);
-                }
+                _service.Code(id);
             }
         }
 
+        /// <summary>
+        /// Запрашивает подтверждение срыва и передает идентификатор пользователя в сервис.
+        /// </summary>
         private void OnRelapseUser()
         {
-            int? id = _view.SelectedUserId;
-            if (id == null) return;
-
-            var user = _service.ReadUser(id.Value);
-            if (user != null)
+            if (_view.SelectedUserId is int id)
             {
-                if (_view.ConfirmAction($"Вы уверены, что хотите зафиксировать срыв для {user.Name}?"))
+                var userDto = _service.ReadUser(id);
+                if (userDto != null && _view.ConfirmAction($"Вы уверены, что хотите зафиксировать срыв для {userDto.FullName}?"))
                 {
-                    user.LastDrinkDate = DateTime.Now;
-                    user.IsCoded = false;
-                    _service.ChangeUser(user);
-
-                    UpdateDataOnUi();
-                    _view.ShowMessage("Счетчик трезвости обнулен. Путь начинается сначала.");
+                    _service.RelapseUser(id);
                 }
             }
         }
 
+        /// <summary>
+        /// Запрашивает подтверждение удаления и передает идентификатор пользователя в сервис.
+        /// </summary>
         private void OnDeleteUser()
         {
-            int? id = _view.SelectedUserId;
-            if (id == null) return;
-
-            if (_view.ConfirmAction("Удалить пользователя из системы трезвости?"))
+            if (_view.SelectedUserId is int id && _view.ConfirmAction("Удалить пользователя из системы трезвости?"))
             {
-                if (_service.RemoveUser(id.Value))
-                {
-                    UpdateDataOnUi();
-                    _view.ShowMessage("Пользователь успешно удален.");
-                }
-                else
-                {
-                    _view.ShowMessage("Не удалось найти или удалить пользователя.", isError: true);
-                }
+                _service.RemoveUser(id);
             }
         }
     }
 }
-

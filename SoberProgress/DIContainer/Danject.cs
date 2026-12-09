@@ -33,8 +33,8 @@ namespace DIContainer
         /// </summary>
         /// <typeparam name="TInterface">Базовый тип</typeparam>
         /// <typeparam name="TImplementation">Реализация</typeparam>
-        /// <param name="lifetime">Время жизни</param>
-        public void Register<TInterface, TImplementation>(Lifetime lifetime = Lifetime.Transient) where TImplementation : class, TInterface
+        /// <param name="lifetime">Время жизни</param> 
+        public void Bind<TInterface, TImplementation>(Lifetime lifetime = Lifetime.Transient) where TImplementation : class, TInterface
         {
             _bindings[typeof(TInterface)] = new Binding
             {

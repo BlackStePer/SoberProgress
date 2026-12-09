@@ -44,6 +44,14 @@ namespace SoberProgress.WinFormsView
             WireUiEvents();
         }
 
+        public CreateAlcoUserDTO NewUserInput => new CreateAlcoUserDTO
+        {
+            Name = txtName.Text,
+            Surname = txtSurname.Text,
+            Patronymic = txtPatronymic.Text,
+            LastDrinkDate = dtpLastDrink.Value.Date
+        };
+
         private void ConfigureDataGridView()
         {
             dgvLeaderboard.SelectionMode = DataGridViewSelectionMode.FullRowSelect;

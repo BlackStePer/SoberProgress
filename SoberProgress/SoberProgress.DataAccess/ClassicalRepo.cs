@@ -3,7 +3,7 @@
 namespace SoberProgress.Domain
 {
     /// <summary>
-    /// Реализация IRtpository через список
+    /// Реализация ICRUDRtpository через список
     /// </summary>
     public class ClassicalRepo : ICRUDRepository<AlcoUser>
     {

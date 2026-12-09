@@ -5,26 +5,24 @@ using PresenterSpace.DTO;
 namespace SoberProgress.ConsoleView
 {
     /// <summary>
-    /// Консольное отображение приложения
+    /// Консольное представление приложения для взаимодействия с пользователем через терминал.
     /// </summary>
     public class ConsoleView : IView
     {
         public event Action AddUserRequested;
+
         public event Action CodeUserRequested;
+
         public event Action RelapseUserRequested;
+
         public event Action DeleteUserRequested;
 
+        public CreateAlcoUserDTO NewUserInput { get; private set; }
 
-        public string InputName { get; private set; }
-        public string InputSurname { get; private set; }
-        public string InputPatronymic { get; private set; }
-        public DateTime? InputLastDrinkDate { get; private set; }
         public int? SelectedUserId { get; private set; }
-
 
         private List<AlcoUserDTO> _currentLeaderboard = new List<AlcoUserDTO>();
         private SystemStatisticsDTO _currentStats = new SystemStatisticsDTO();
-
         private bool _running = false;
 
         public void DisplayLeaderboard(IEnumerable<AlcoUserDTO> leaderboard)
@@ -46,6 +44,9 @@ namespace SoberProgress.ConsoleView
             }
         }
 
+        /// <summary>
+        /// Отрисовывает главное меню и обрабатывает выбор пункта пользователем.
+        /// </summary>
         private void RenderMainMenu()
         {
             Console.Clear();
@@ -80,27 +81,32 @@ namespace SoberProgress.ConsoleView
             }
         }
 
+        /// <summary>
+        /// Считывает данные нового пользователя с консоли, формирует DTO и вызывает событие регистрации.
+        /// </summary>
         private void ProcessRegistrationInput()
         {
             Console.Clear();
             Console.WriteLine("=== РЕГИСТРАЦИЯ НОВОГО ПОЛЬЗОВАТЕЛЯ ===");
 
             Console.Write("Введите Фамилию: ");
-            InputSurname = Console.ReadLine();
+            string surname = Console.ReadLine();
+
             Console.Write("Введите Имя: ");
-            InputName = Console.ReadLine();
+            string name = Console.ReadLine();
+
             Console.Write("Введите Отчество: ");
-            InputPatronymic = Console.ReadLine();
+            string patronymic = Console.ReadLine();
 
             Console.Write("Введите дату последнего употребления (ДД.ММ.ГГГГ) или оставьте пустой: ");
             string dateInput = Console.ReadLine();
 
-            InputLastDrinkDate = null;
+            DateTime? lastDrinkDate = null;
             if (!string.IsNullOrWhiteSpace(dateInput))
             {
                 if (DateTime.TryParseExact(dateInput, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDate))
                 {
-                    InputLastDrinkDate = parsedDate;
+                    lastDrinkDate = parsedDate;
                 }
                 else
                 {
@@ -110,10 +116,21 @@ namespace SoberProgress.ConsoleView
                 }
             }
 
+            NewUserInput = new CreateAlcoUserDTO
+            {
+                Name = name,
+                Surname = surname,
+                Patronymic = patronymic,
+                LastDrinkDate = lastDrinkDate
+            };
+
             AddUserRequested?.Invoke();
             Console.ReadKey();
         }
 
+        /// <summary>
+        /// Выводит строки таблицы пользователей в консоль.
+        /// </summary>
         private void PrintLeaderboardRows()
         {
             foreach (var dto in _currentLeaderboard)
@@ -125,6 +142,9 @@ namespace SoberProgress.ConsoleView
             }
         }
 
+        /// <summary>
+        /// Отображает сводную статистику и полный рейтинг пользователей.
+        /// </summary>
         private void ShowLeaderboardMenu()
         {
             Console.Clear();
@@ -145,6 +165,11 @@ namespace SoberProgress.ConsoleView
             Console.ReadKey();
         }
 
+        /// <summary>
+        /// Запрашивает у пользователя ID для выполнения целевой операции.
+        /// </summary>
+        /// <param name="targetEvent">Событие презентера, которое нужно вызвать при корректном вводе ID.</param>
+        /// <param name="headerText">Заголовок экрана операции.</param>
         private void ProcessIdSelection(Action targetEvent, string headerText)
         {
             Console.Clear();
@@ -184,10 +209,7 @@ namespace SoberProgress.ConsoleView
 
         public void ClearInputFields()
         {
-            InputName = null;
-            InputSurname = null;
-            InputPatronymic = null;
-            InputLastDrinkDate = null;
+            NewUserInput = null;
             SelectedUserId = null;
         }
     }

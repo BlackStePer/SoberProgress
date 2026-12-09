@@ -1,13 +1,14 @@
 ﻿using DIContainer;
+using PresenterSpace;
 using SoberProgress.DataAccess;
 using SoberProgress.Domain;
 using SoberProgress.Domain.ModelInterfaces;
-using PresenterSpace;
+using SoberProgress.Domain.Services;
 
 namespace SoberProgress.Presentation
 {
     /// <summary>
-    /// Основная точка входа
+    /// Основная точка входа и корень композиции зависимостей приложения.
     /// </summary>
     class Program
     {
@@ -16,9 +17,11 @@ namespace SoberProgress.Presentation
         {
             var container = new Danject();
 
-            container.Register<ICRUDRepository<AlcoUser>, EntityRepository<AlcoUser>>(Lifetime.Singleton);
-            container.Register<SoberService, SoberService>(Lifetime.Transient);
-            container.Register<Presenter, Presenter>(Lifetime.Transient);
+            container.Bind<UserManagementService, UserManagementService>(Lifetime.Transient);
+            container.Bind<SobrietyTherapyService, SobrietyTherapyService>(Lifetime.Transient);
+            container.Bind<SobrietyAnalyticsService, SobrietyAnalyticsService>(Lifetime.Transient);
+            container.Bind<ISoberService, SoberService>(Lifetime.Transient);
+            container.Bind<Presenter, Presenter>(Lifetime.Transient);
 
             Console.Title = "SoberProgress - Точка сборки IoC/DI";
             Console.ForegroundColor = ConsoleColor.Cyan;
@@ -39,20 +42,23 @@ namespace SoberProgress.Presentation
 
             if (choice == "1")
             {
-                container.Register<IView, WinFormsView.MainForm>(Lifetime.Transient);
-                Console.WriteLine("\nЗапуск графического интерфейса WinForms...");
+                container.Bind<ICRUDRepository<AlcoUser>, EntityRepository<AlcoUser>>(Lifetime.Singleton);
+                container.Bind<IView, WinFormsView.MainForm>(Lifetime.Transient);
+
+                Console.WriteLine("\nИспользование EntityRepository...");
+                Console.WriteLine("Запуск графического интерфейса WinForms...");
 
                 var presenter = container.Resolve<Presenter>();
                 presenter.Launch();
             }
             else if (choice == "2")
             {
-                container.Register<ICRUDRepository<AlcoUser>, DapperRepository<AlcoUser>>(Lifetime.Singleton);
-                container.Register<IView, ConsoleView.ConsoleView>(Lifetime.Transient);
+                container.Bind<ICRUDRepository<AlcoUser>, DapperRepository<AlcoUser>>(Lifetime.Singleton);
+                container.Bind<IView, ConsoleView.ConsoleView>(Lifetime.Transient);
 
-                Console.WriteLine("\nПереключение на DapperRepository...");
+                Console.WriteLine("\nИспользование DapperRepository...");
                 Console.WriteLine("Запуск текстового интерфейса...");
-                System.Threading.Thread.Sleep(1000);
+                Thread.Sleep(1000);
 
                 var presenter = container.Resolve<Presenter>();
                 presenter.Launch();

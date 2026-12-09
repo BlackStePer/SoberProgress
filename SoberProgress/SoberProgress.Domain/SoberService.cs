@@ -1,169 +1,109 @@
-﻿using SoberProgress.Domain.ModelInterfaces;
+﻿using PresenterSpace.DTO;
+using SoberProgress.Domain.Services;
 
 namespace SoberProgress.Domain
 {
     /// <summary>
-    /// Класс бизнес логики приложения
+    /// Фасад бизнес-логики приложения. Инкапсулирует доменные сервисы,
+    /// выполняет маппинг между сущностями <see cref="AlcoUser"/> и <see cref="AlcoUserDTO"/>
+    /// и транслирует события выполнения операций.
     /// </summary>
-    public class SoberService
+    public class SoberService : ISoberService
     {
-        private ICRUDRepository<AlcoUser> _repository;
+        private readonly UserManagementService _userService;
+        private readonly SobrietyTherapyService _therapyService;
+        private readonly SobrietyAnalyticsService _analyticsService;
 
-        public SoberService(ICRUDRepository<AlcoUser> repository)
-        {
-            _repository = repository;
-        }
+        /// <inheritdoc />
+        public event Action<string> ActionSucceeded;
 
-        /// <summary>
-        /// Добавления пользователя в репозиторий
-        /// </summary>
-        /// <param name="name">Имя</param>
-        /// <param name="surname">Фамилия</param>
-        /// <param name="patronymic">Отчество</param>
-        /// <param name="lastDrinkDate">Дата последнего срыва</param>
-        public void AddUser(string name, string surname, string patronymic, DateTime? lastDrinkDate)
-        {
-            AlcoUser newUser = new AlcoUser(name, surname, patronymic)
-            {
-                RegistryDate = DateTime.Now,
-                LastDrinkDate = lastDrinkDate,
-                IsCoded = false
-            };
-
-            _repository.Create(newUser);
-        }
+        /// <inheritdoc />
+        public event Action<string> ErrorOccurred;
 
         /// <summary>
-        /// Удаление пользователя из репозитория
+        /// Инициализирует новый экземпляр фасада <see cref="SoberService"/>.
         /// </summary>
-        /// <param name="id">Id пользователя</param>
-        /// <returns>Выполнилось ли удаление</returns>
+        /// <param name="userService">Сервис управления профилями пользователей.</param>
+        /// <param name="therapyService">Сервис терапевтических статусов.</param>
+        /// <param name="analyticsService">Сервис аналитики и расчетов трезвости.</param>
+        public SoberService(
+            UserManagementService userService,
+            SobrietyTherapyService therapyService,
+            SobrietyAnalyticsService analyticsService)
+        {
+            _userService = userService;
+            _therapyService = therapyService;
+            _analyticsService = analyticsService;
+
+            _userService.ActionSucceeded += msg => ActionSucceeded?.Invoke(msg);
+            _userService.ErrorOccurred += msg => ErrorOccurred?.Invoke(msg);
+
+            _therapyService.ActionSucceeded += msg => ActionSucceeded?.Invoke(msg);
+            _therapyService.ErrorOccurred += msg => ErrorOccurred?.Invoke(msg);
+        }
+
         public bool RemoveUser(int id)
         {
-            AlcoUser user = _repository.ReadById(id);
+            return _userService.RemoveUser(id);
+        }
 
-            if(user is null)
+        public AlcoUserDTO ReadUser(int id)
+        {
+            var domainUser = _userService.ReadUser(id);
+            return domainUser == null ? null : MapToDto(domainUser);
+        }
+
+        public bool Code(int id)
+        {
+            var domainUser = _userService.ReadUser(id);
+            return _therapyService.Code(domainUser);
+        }
+
+        public void RelapseUser(int id)
+        {
+            _therapyService.RelapseUser(id);
+        }
+
+        public IEnumerable<AlcoUserDTO> GetLeaderboard()
+        {
+            return _analyticsService.GetLeaderboard()
+                .Select(MapToDto)
+                .ToList();
+        }
+
+        public SystemStatisticsDTO GetSystemStatistics()
+        {
+            var rawStats = _analyticsService.GetSystemStatistics();
+            return new SystemStatisticsDTO
             {
-                return false;
-            }
-
-            _repository.Delete(id);
-
-            return true;
+                AvgDaysSober = rawStats.avgDays,
+                TotalUsers = rawStats.totalUsers,
+                CodedCount = rawStats.codedCount,
+                CodedPercentage = rawStats.codedPercentage
+            };
         }
 
         /// <summary>
-        /// Найти пользователя по ID
+        /// Преобразует доменную сущность <see cref="AlcoUser"/> в DTO-модель <see cref="AlcoUserDTO"/>.
         /// </summary>
-        /// <param name="id">ID пользователя</param>
-        /// <returns>Данные пользователя</returns>
-        public AlcoUser ReadUser(int id)
+        /// <param name="user">Доменный объект пользователя.</param>
+        /// <returns>Заполненный экземпляр <see cref="AlcoUserDTO"/>.</returns>
+        private AlcoUserDTO MapToDto(AlcoUser user)
         {
-            return _repository.ReadById(id);
-        }
-
-        /// <summary>
-        /// Изменить данные пользователя в репозитории
-        /// </summary>
-        /// <param name="user">Данные пользователя</param>
-        /// <returns>Удлось ли произвести изменения</returns>
-        public bool ChangeUser(AlcoUser user)
-        {
-            if(user is null)
+            return new AlcoUserDTO
             {
-                return false;
-            }
-
-            _repository.Update(user);
-            return true;
+                Id = user.Id,
+                FullName = $"{user.Surname} {user.Name} {user.Patronymic}".Trim(),
+                DaysSober = _analyticsService.GetDaysSoberCount(user),
+                Method = user.IsCoded ? "Закодирован" : "Самостоятельно",
+                SoberRank = _analyticsService.GetSoberStatus(user),
+                IsCoded = user.IsCoded
+            };
         }
 
-        /// <summary>
-        /// Кодирование пользователя(Изменение IsCode на true)
-        /// </summary>
-        /// <param name="user">Данные пользователя</param>
-        /// <returns></returns>
-        public bool Code(AlcoUser user)
+        public void AddUser(CreateAlcoUserDTO userDto)
         {
-            if(user is null || user.IsCoded)
-            {
-                return false;
-            }
-
-            user.IsCoded = true;
-
-            _repository.Update(user);
-
-            return true;
-        }
-
-        /// <summary>
-        /// Узнать скролько дней пользователь трезв
-        /// </summary>
-        /// <param name="user">Данные пользователя</param>
-        /// <returns>Количество трезвых дней</returns>
-        public int GetDaysSoberCount(AlcoUser user)
-        {
-            if (user.LastDrinkDate == null)
-                return 0;
-
-            int days = (DateTime.Now.Date - user.LastDrinkDate.Value.Date).Days;
-
-            return days < 0 ? 0 : days;
-        }
-
-        /// <summary>
-        /// Получить список пользователей
-        /// </summary>
-        /// <returns>Список пользователей</returns>
-        public IEnumerable<AlcoUser> GetAllUsers()
-        {
-            return _repository.ReadAll();
-        }
-
-        /// <summary>
-        /// Получить актуальный топ алкашей
-        /// </summary>
-        /// <returns>Отсортированная коллекция алкашей</returns>
-        public IEnumerable<AlcoUser> GetLeaderboard()
-        {
-            return _repository.ReadAll()
-                .OrderByDescending(user => GetDaysSoberCount(user))
-                .ThenByDescending(user => user.IsCoded); 
-        }
-
-        /// <summary>
-        /// Получить статистические данныые
-        /// </summary>
-        /// <returns>Кортеж содержащий: (Среднюю трезвость, количество пользователей, количество закодированных, процент закодированных среди всех)</returns>
-        public (double avgDays, int totalUsers, int codedCount, double codedPercentage) GetSystemStatistics()
-        {
-            var users = _repository.ReadAll().ToList();
-            if (!users.Any()) return (0, 0, 0, 0);
-
-            int total = users.Count;
-            int coded = users.Count(u => u.IsCoded);
-            double avgDays = users.Average(u => GetDaysSoberCount(u));
-            double percentage = ((double)coded / total) * 100;
-
-            return (Math.Round(avgDays, 1), total, coded, Math.Round(percentage, 1));
-        }
-
-        /// <summary>
-        /// Получить психологический ранг пользователя
-        /// </summary>
-        /// <param name="user">Данные о пользователе</param>
-        /// <returns>Ранг</returns>
-        public string GetSoberStatus(AlcoUser user)
-        {
-            int days = GetDaysSoberCount(user);
-
-            if (days == 0) return "Критическая фаза";
-            if (days < 7) return "Детоксикация";
-            if (days < 30) return "Первые шаги";
-            if (days < 90) return "Уверенный подъем";
-            if (days < 365) return "Стабильная трезвость";
-            return "Трезвый мудрец";
+            _userService.AddUser(userDto.Name, userDto.Surname, userDto.Patronymic, userDto.LastDrinkDate);
         }
     }
 }
