@@ -10,6 +10,9 @@ using WPF.Views;
 
 namespace WPF
 {
+    /// <summary>
+    /// View менеджер
+    /// </summary>
     public partial class App : Application
     {
         protected override void OnStartup(StartupEventArgs e)

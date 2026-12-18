@@ -7,6 +7,9 @@ using System.Linq;
 
 namespace SoberProgress.ViewModel
 {
+    /// <summary>
+    /// Главная модель представления, управляющая списком пользователей, общей статистикой и основными командами приложения.
+    /// </summary>
     public class MainViewModel : BaseViewModel
     {
         private readonly ISoberService _service;
@@ -17,6 +20,11 @@ namespace SoberProgress.ViewModel
         private SystemStatisticsDTO _statistics = new SystemStatisticsDTO();
         private string _statusMessage = "Система готова к работе.";
 
+        /// <summary>
+        /// Инициализирует новый экземпляр класса <see cref="MainViewModel"/>, настраивает подписки на события сервиса и команды интерфейса.
+        /// </summary>
+        /// <param name="service">Сервис для работы с данными пользователей и статистикой.</param>
+        /// <param name="vmManager">Менеджер для управления диалоговыми окнами и запросами подтверждения.</param>
         public MainViewModel(ISoberService service, ViewModelManager vmManager)
         {
             _service = service;
@@ -72,6 +80,9 @@ namespace SoberProgress.ViewModel
         public RelayCommand DeleteUserCommand { get; }
         public RelayCommand RefreshCommand { get; }
 
+        /// <summary>
+        /// Загружает актуальный список лидеров и сводную статистику системы из сервиса.
+        /// </summary>
         public void LoadData()
         {
             try

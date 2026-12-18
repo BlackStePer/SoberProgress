@@ -4,6 +4,9 @@ using WPF.Views;
 
 namespace WPF
 {
+    /// <summary>
+    /// Менеджер представлений WPF, отвечающий за создание, отображение и закрытие окон на основе событий <see cref="ViewModelManager"/>.
+    /// </summary>
     public class ViewManager
     {
         private readonly ViewModelManager _vmManager;
@@ -11,6 +14,12 @@ namespace WPF
         private readonly Func<AddUserWindow> _addUserWindowFactory;
         private readonly Dictionary<BaseViewModel, Window> _vVmComparator = new Dictionary<BaseViewModel, Window>();
 
+        /// <summary>
+        /// Инициализирует новый экземпляр класса <see cref="ViewManager"/>, связывая фабрики окон с событиями менеджера моделей представления.
+        /// </summary>
+        /// <param name="vmManager">Менеджер моделей представления, генерирующий запросы на управление окнами.</param>
+        /// <param name="mainWindowFactory">Фабричный делегат для создания главного окна <see cref="MainWindow"/>.</param>
+        /// <param name="addUserWindowFactory">Фабричный делегат для создания диалогового окна добавления пользователя <see cref="AddUserWindow"/>.</param>
         public ViewManager(
             ViewModelManager vmManager,
             Func<MainWindow> mainWindowFactory,
@@ -26,6 +35,9 @@ namespace WPF
             _vmManager.ConfirmationRequested += OnConfirmationRequested;
         }
 
+        /// <summary>
+        /// Запускает работу пользовательского интерфейса, инициируя старт менеджера моделей представления.
+        /// </summary>
         public void Run()
         {
             _vmManager.Start();

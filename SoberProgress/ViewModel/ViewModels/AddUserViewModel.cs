@@ -5,12 +5,19 @@ using System;
 
 namespace SoberProgress.ViewModel
 {
+    /// <summary>
+    /// Модель представления для окна добавления нового пользователя.
+    /// </summary>
     public class AddUserViewModel : BaseViewModel
     {
         private readonly ISoberService _service;
         private CreateAlcoUserDTO _newUser = new CreateAlcoUserDTO();
         private string _errorMessage = string.Empty;
 
+        /// <summary>
+        /// Инициализирует новый экземпляр класса <see cref="AddUserViewModel"/> и настраивает команды сохранения и отмены.
+        /// </summary>
+        /// <param name="service">Сервис для управления данными и бизнес-логикой пользователей.</param>
         public AddUserViewModel(ISoberService service)
         {
             _service = service;

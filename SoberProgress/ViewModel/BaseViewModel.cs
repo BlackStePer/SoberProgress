@@ -4,6 +4,9 @@ using System.Runtime.CompilerServices;
 
 namespace SoberProgress.ViewModel
 {
+    /// <summary>
+    /// Базовый абстрактный класс для всех моделей представления, реализующий механизм уведомления об изменении свойств и запрос закрытия окна.
+    /// </summary>
     public abstract class BaseViewModel : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler? PropertyChanged;

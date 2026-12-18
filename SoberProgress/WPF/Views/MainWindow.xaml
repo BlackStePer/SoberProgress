@@ -17,7 +17,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Блок статистики -->
+  
         <Border Grid.Row="0" Background="White" CornerRadius="8" Padding="14" Margin="0,0,0,12" BorderBrush="#E2E8F0" BorderThickness="1">
             <UniformGrid Columns="4">
                 <StackPanel>
@@ -39,7 +39,7 @@
             </UniformGrid>
         </Border>
 
-        <!-- Таблица рейтинга -->
+     
         <DataGrid Grid.Row="1"
                   ItemsSource="{Binding Leaderboard}"
                   SelectedItem="{Binding SelectedUser, Mode=TwoWay}"
@@ -59,7 +59,6 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <!-- Панель команд -->
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,8">
             <Button Content="Обновить" Command="{Binding RefreshCommand}" Padding="14,8" Margin="0,0,8,0"/>
             <Button Content="+ Добавить" Command="{Binding OpenAddUserCommand}" Background="#16A34A" Foreground="White" FontWeight="SemiBold" Padding="14,8" Margin="0,0,8,0"/>
